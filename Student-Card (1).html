@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صانع البطاقات الطلابية</title>
+<style>
+  body { margin:0; background:lch(69.37% 43.07 273.08); color:#102d54; font:16px/1.6 Tahoma,Arial; text-align:center; }
+  header { background:linear-gradient(120deg,#0de3ff,#ff00bf); color:white; padding:22px 10px 48px; }
+  header a { color:#a7ecff; }
+  h1 { margin:0; font-size:30px; }
+  header p { margin:5px; }
+  main { display:flex; justify-content:center; flex-wrap:wrap; gap:22px; margin:-26px auto 26px; }
+  form, section { width:410px; max-width:92%; background:rgba(76, 153, 253, 0.473); border-radius:20px; box-shadow:0 8px 24px #16366412; }
+  fieldset { border:0; text-align:right; min-width:0; padding:12px 22px 20px; }
+  legend, h2 { font-size:21px; font-weight:bold; padding-top:17px; margin:0 0 10px; }
+  input, select, textarea, button, #save { font:inherit; border:1px solid #cedfed; border-radius:9px; padding:7px; }
+  input:not([type=radio]), select, textarea { background:#f7fbff; color:inherit; width:100%; box-sizing:border-box; margin:4px 0 10px; }
+  input:focus, select:focus, textarea:focus { outline:2px solid #38bdf8; }
+  .row { display:flex; gap:12px; }
+  .row label { flex:1; min-width:0; }
+  button, #save { display:inline-block; background:#076cbd; color:white; padding:9px 15px; cursor:pointer; text-decoration:none; }
+  button[type=button] { background:#edf5ff; color:#163455; }
+  button:hover, #save:hover { background:#123967; color:white; }
+  canvas { width:85%; margin:10px auto 20px; border-radius:17px; box-shadow:0 9px 20px #052c5426; }
+  section { padding-bottom:20px; background:linear-gradient(white,#e0efff); }
+  footer { background:#102852; color:white; padding:15px; }
+  ul, footer p, h3 { margin:6px; padding:0; }
+  li { display:inline-block; margin:4px 10px; }
+  footer p { color:#95dafa; }
+  @media (max-width:450px) { .row { display:block; } }
+  @media print { header, form, footer, section div, section p, h2 { display:none; } main { margin:0; } section, canvas { box-shadow:none; background:white; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>صانع البطاقات الطلابية</h1>
+  <p>مشروع التقنية الرقمية 1 &nbsp; • &nbsp; <a href="#team">فريق المشروع</a></p>
+</header>
+<main>
+  <form id="studentForm" onsubmit="event.preventDefault(); draw(); card.scrollIntoView()">
+    <fieldset>
+      <legend>بيانات الطالب</legend>
+      <label>الاسم الكامل <input name="student" required pattern=".*\S.*"></label>
+      <label>اسم المدرسة <input name="school" required pattern=".*\S.*"></label>
+      <div class="row">
+      <label>الصف الدراسي
+        <select name="grade" required>
+          <option value="">اختر الصف</option>
+          <option>الأول الثانوي</option>
+          <option>الثاني الثانوي</option>
+          <option>الثالث الثانوي</option>
+        </select>
+      </label>
+      <label>الفصل <input name="room" required pattern=".*\S.*"></label>
+      </div>
+      الجنس
+      <label><input type="radio" name="gender" value="ذكر" required>ذكر</label>
+      <label><input type="radio" name="gender" value="أنثى">أنثى</label>
+      <div class="row"><label>صورة اختيارية <input type="file" accept="image/*" onchange="loadPhoto(this)"></label>
+      <label>لون البطاقة
+        <select name="color">
+          <option value="#0b2a5b">كحلي</option>
+          <option value="#0877a8">سماوي</option>
+          <option value="#12695a">أخضر</option>
+          <option value="#6b2a68">بنفسجي</option>
+        </select>
+      </label>
+      </div>
+      <label>ملاحظة قصيرة <textarea name="notes" maxlength="60"></textarea></label>
+      <button>إنشاء البطاقة</button>
+      <button type="button" onclick="location.reload()">مسح البيانات</button>
+    </fieldset>
+  </form>
+  <section>
+    <h2>معاينة البطاقة</h2>
+    <canvas id="card" width="700" height="800"></canvas>
+    <p>اختر اللون وشاهد النتيجة مباشرة</p>
+    <div id="actions" hidden>
+      <a id="save" download="student.png">حفظ PNG</a>
+      <button onclick="window.print()">طباعة البطاقة</button>
+    </div>
+  </section>
+</main>
+<footer id="team">
+  <h3>فريق المشروع</h3>
+  <ul>
+    <li>خالد باحشوان</li>
+    <li>سالم خياط</li>
+    <li>سعد الغامدي</li>
+    <li>سعود المسعودي</li>
+    <li>عادل رهبيني</li>
+  </ul>
+  <p>التقنية الرقمية 1 | الوحدة الرابعة | الأول الثانوي</p>
+</footer>
+<script>
+  const form = document.getElementById("studentForm");
+  const card = document.getElementById("card");
+  const pen = card.getContext("2d");
+  const photo = new Image();
+
+  function loadPhoto(input) {
+    if (!input.files[0]) { photo.removeAttribute("src"); draw(); return; }
+    photo.onload = draw;
+    photo.onerror = function () { alert("اختر صورة صالحة"); draw(); };
+    photo.src = URL.createObjectURL(input.files[0]);
+  }
+
+  function line(text, y) {
+    pen.fillText(text, 350, y, 640);
+  }
+
+  function draw() {
+    pen.fillStyle = form.color.value;
+    pen.fillRect(0, 0, 700, 800);
+    pen.fillStyle = "white";
+    pen.fillRect(0, 225, 700, 555);
+    pen.textAlign = "center";
+    pen.font = "bold 24px Arial";
+    line("STUDENT ID", 52);
+    pen.font = "bold 40px Tahoma, Arial";
+    line(form.school.value || "اسم المدرسة", 115);
+
+    pen.save();
+    pen.beginPath();
+    pen.arc(350, 250, 100, 0, 2 * Math.PI);
+    pen.fill();
+    pen.clip();
+    if (photo.naturalWidth) {
+      const size = Math.min(photo.width, photo.height);
+      const x = (photo.width - size) / 2;
+      const y = (photo.height - size) / 2;
+      pen.drawImage(photo, x, y, size, size, 250, 150, 200, 200);
+    } else {
+      pen.fillStyle = "#e4f4ff";
+      pen.fillRect(250, 150, 200, 200);
+      pen.fillStyle = "#75a5cb";
+      pen.beginPath();
+      pen.arc(350, 225, 36, 0, 2 * Math.PI);
+      pen.fill();
+      pen.beginPath();
+      pen.arc(350, 350, 78, 0, 2 * Math.PI);
+      pen.fill();
+    }
+    pen.restore();
+
+    pen.fillStyle = form.color.value;
+    pen.font = "bold 44px Tahoma, Arial";
+    line(form.student.value || "اسم الطالب", 425);
+    pen.fillStyle = "#edf6ff";
+    pen.fillRect(40, 470, 620, 210);
+    pen.fillStyle = "#17385e";
+    pen.font = "32px Tahoma, Arial";
+    line("الصف: " + (form.grade.value || "—"), 525);
+    line("الفصل: " + (form.room.value || "—"), 585);
+    line("الجنس: " + (form.gender.value || "—"), 645);
+    pen.font = "26px Tahoma, Arial";
+    line(form.notes.value, 740);
+    document.getElementById("save").href = card.toDataURL();
+    document.getElementById("actions").hidden = !form.checkValidity();
+  }
+
+  form.oninput = draw;
+  draw();
+</script>
+</body>
+</html>
